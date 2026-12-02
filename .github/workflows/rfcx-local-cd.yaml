@@ -202,7 +202,14 @@ jobs:
       - name: 'Meta: compute tag'
         id: meta
         run: |
-          SHORT_SHA=$(git rev-parse --short HEAD)
+          # FIXED LENGTH, cut from the commit id itself. NOT `git rev-parse --short`: git picks that length from the
+          # checkout's object count (and `--short=N` is only a minimum), so two runners holding different checkouts
+          # of the same repo derive DIFFERENT tags for the same commit. Seen 2026-12-02 on rfcx/arbimon: one runner
+          # pushed ...-9d343d2f48, a later job on the other runner asked for ...-9d343d2f4, the pull failed and the
+          # deploy was blocked. This matrix has ONE `unique-tag` output (the last leg to finish wins), so every leg
+          # must compute the same value, and a caller that derives the tag itself must use this same expression.
+          # 7 = what every caller except rfcx/arbimon got from `--short` until now, so their tags do not change.
+          SHORT_SHA=$(git rev-parse HEAD | cut -c1-7)
           UNIQUE_TAG="rfcx-local-prod-${SHORT_SHA}"
           echo "unique-tag=${UNIQUE_TAG}" >> "$GITHUB_OUTPUT"
           echo "Building ${{ matrix.target }} as ${UNIQUE_TAG}..."

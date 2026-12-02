@@ -105,7 +105,10 @@ jobs:
       - name: 'Meta: compute tag'
         id: meta
         run: |
-          SHORT_SHA=$(git rev-parse --short HEAD)
+          # FIXED LENGTH, cut from the commit id itself; same expression as rfcx-local-cd.yaml (see the note there).
+          # `git rev-parse --short` has no fixed length: it grows with the checkout's object count, so two runners
+          # can derive different tags for the same commit. A caller that derives the tag itself must use this too.
+          SHORT_SHA=$(git rev-parse HEAD | cut -c1-7)
           echo "unique-tag=rfcx-local-prod-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
 
       - name: 'Build + push'
